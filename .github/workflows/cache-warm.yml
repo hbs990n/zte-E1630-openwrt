@@ -16,11 +16,19 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 150
     env:
-      E2631_TREE: ${{ github.workspace }}/../openwrt
-      E2631_OUT: ${{ github.workspace }}/../out
       E2631_VERSION: OpenWrt v1.4
     steps:
       - uses: actions/checkout@v4
+      - name: Resolve workspace paths
+        id: paths
+        run: |
+          tree="$(realpath -m "${{ github.workspace }}/../openwrt")"
+          out="$(realpath -m "${{ github.workspace }}/../out")"
+          mkdir -p "$tree/dl" "$tree/.ccache" "$out"
+          echo "tree=$tree" >> "$GITHUB_OUTPUT"
+          echo "out=$out" >> "$GITHUB_OUTPUT"
+          echo "E2631_TREE=$tree" >> "$GITHUB_ENV"
+          echo "E2631_OUT=$out" >> "$GITHUB_ENV"
       - name: Install build dependencies
         run: |
           sudo apt-get update
@@ -33,7 +41,7 @@ jobs:
         id: dl
         uses: actions/cache/restore@v4
         with:
-          path: ${{ github.workspace }}/../openwrt/dl
+          path: ${{ steps.paths.outputs.tree }}/dl
           key: e1630-dl-${{ runner.os }}-${{ github.sha }}
           restore-keys: e1630-dl-${{ runner.os }}-
       - name: Stage 1 - download tarballs
@@ -45,7 +53,7 @@ jobs:
         if: steps.dl.outputs.cache-hit != 'true'
         uses: actions/cache/save@v4
         with:
-          path: ${{ github.workspace }}/../openwrt/dl
+          path: ${{ steps.paths.outputs.tree }}/dl
           key: e1630-dl-${{ runner.os }}-${{ github.run_id }}
 
       # ---- Stage 2: host tools + cross toolchain (independent of our edits) --
@@ -54,11 +62,11 @@ jobs:
         uses: actions/cache/restore@v4
         with:
           path: |
-            ${{ github.workspace }}/../openwrt/.ccache
-            ${{ github.workspace }}/../openwrt/build_dir/host
-            ${{ github.workspace }}/../openwrt/build_dir/toolchain-*
-            ${{ github.workspace }}/../openwrt/staging_dir/host
-            ${{ github.workspace }}/../openwrt/staging_dir/toolchain-*
+            ${{ steps.paths.outputs.tree }}/.ccache
+            ${{ steps.paths.outputs.tree }}/build_dir/host
+            ${{ steps.paths.outputs.tree }}/build_dir/toolchain-*
+            ${{ steps.paths.outputs.tree }}/staging_dir/host
+            ${{ steps.paths.outputs.tree }}/staging_dir/toolchain-*
           key: e1630-toolchain-${{ runner.os }}-${{ github.sha }}
           restore-keys: e1630-toolchain-${{ runner.os }}-
       - name: Stage 2 - build cross toolchain and host tools
@@ -70,11 +78,11 @@ jobs:
         uses: actions/cache/save@v4
         with:
           path: |
-            ${{ github.workspace }}/../openwrt/.ccache
-            ${{ github.workspace }}/../openwrt/build_dir/host
-            ${{ github.workspace }}/../openwrt/build_dir/toolchain-*
-            ${{ github.workspace }}/../openwrt/staging_dir/host
-            ${{ github.workspace }}/../openwrt/staging_dir/toolchain-*
+            ${{ steps.paths.outputs.tree }}/.ccache
+            ${{ steps.paths.outputs.tree }}/build_dir/host
+            ${{ steps.paths.outputs.tree }}/build_dir/toolchain-*
+            ${{ steps.paths.outputs.tree }}/staging_dir/host
+            ${{ steps.paths.outputs.tree }}/staging_dir/toolchain-*
           key: e1630-toolchain-${{ runner.os }}-${{ github.run_id }}
 
       - name: Upload stage logs
@@ -82,6 +90,6 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: warm-cache-logs-${{ github.run_id }}
-          path: ${{ github.workspace }}/../out/*.log
+          path: ${{ steps.paths.outputs.out }}/*.log
           if-no-files-found: ignore
           retention-days: 7
