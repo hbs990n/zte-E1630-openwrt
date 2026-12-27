@@ -1,6 +1,6 @@
 #!/bin/sh
 
-[ "$(cat /tmp/sysinfo/board_name 2>/dev/null)" = 'zte,zxhn-e2631' ] || exit 0
+case "$(cat /tmp/sysinfo/board_name 2>/dev/null)" in 'zte,zxhn-e2631'|'zte,zxhn-e1630') ;; *) exit 0 ;; esac
 [ "$(uci -q get network.wan6.proto)" = 'dhcpv6' ] || exit 0
 [ "$(uci -q get dhcp.lan.interface)" = 'lan' ] || exit 0
 [ "$(uci -q get dhcp.lan.ignore)" != '1' ] || exit 0
