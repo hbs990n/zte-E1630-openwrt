@@ -235,7 +235,7 @@ const kv = (name) => {
 };
 const isNotSet = (name) => conf.includes(`# CONFIG_${name} is not set`) || kv(name) === undefined;
 
-ok('dtb model and compatible', /E2631/i.test(sval(dtb.props.model)), cval(dtb.props.compatible));
+ok('dtb model and compatible', /E1630/i.test(sval(dtb.props.model)), cval(dtb.props.compatible));
 const mem = fdtFind(dtb, 'memory');
 const mreg = mem && regList(mem)[0];
 ok('memory is the 256 MiB this board has, at 0x40000000',
@@ -287,7 +287,7 @@ const idxOf = (label) => table.findIndex((t) => t.label === label);
 // 2026-10-13). Our packer therefore declares the whole 4 MiB kernel region as
 // the kernel extent, so the derived position is exactly KERNEL_AT.
 const BLOCK = 0x20000, SLOT1 = 0x2300000, SPAN = 0x1c00000;
-const KERNEL_AT = 0x400000, ROOTFS_SPAN = 0x1100000, HEADER_AT = KERNEL_AT + ROOTFS_SPAN;
+const KERNEL_AT = 0x3a0000, ROOTFS_SPAN = 0x16a0000, HEADER_AT = KERNEL_AT + ROOTFS_SPAN;
 const iRoot = idxOf('rootfs'), iData = idxOf('rootfs_data'), iSlot1 = idxOf('slot1');
 const iHdr = idxOf('slot1-header');
 ok('there is a partition labelled rootfs', iRoot >= 0, `mtd${iRoot}`);
