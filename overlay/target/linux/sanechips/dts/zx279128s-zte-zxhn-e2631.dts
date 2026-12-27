@@ -17,8 +17,8 @@
 #include <dt-bindings/leds/common.h>
 
 / {
-	model = "ZTE ZXHN E2631";
-	compatible = "zte,zxhn-e2631", "zte,zx279128s";
+	model = "ZTE ZXHN E1630";
+	compatible = "zte,zxhn-e1630", "zte,zx279128s";
 	/* Parallel NAND (bootsel 1), then SPI-NAND (bootsel 3). */
 	zte,boot-nand-controllers = <&e2631_denali &spifc>;
 
@@ -415,8 +415,12 @@
 			 */
 			zte,slot0 = <0x00700000 0x01c00000>;
 			zte,slot1 = <0x02300000 0x01c00000>;
-			zte,fs-delta = <0x00400000>;
-			zte,hdr-delta = <0x01500000>;
+			/* E1630: rootfs at slot+0x3a0000, version header at slot+0x1a40000
+			 * (measured from the 3B4 official image's version header:
+			 * kSize=0x39fdcc -> ceil/128k=0x3a0000, bodySize=0x1a40000).
+			 */
+			zte,fs-delta = <0x003a0000>;
+			zte,hdr-delta = <0x01a40000>;
 
 			partition@0 {
 				label = "bootloader";
@@ -536,15 +540,15 @@
 				reg = <0x02300000 0x01c00000>;
 			};
 
-			partition@2700000 {
+			partition@26a0000 {
 				/* squashfs at its start, overlay after it: see above */
 				label = "rootfs";
-				reg = <0x02700000 0x01100000>;
+				reg = <0x026a0000 0x016a0000>;
 			};
 
-			partition@3800000 {
+			partition@3d40000 {
 				label = "slot1-header";
-				reg = <0x03800000 0x00020000>;
+				reg = <0x03d40000 0x00020000>;
 				read-only;
 			};
 
