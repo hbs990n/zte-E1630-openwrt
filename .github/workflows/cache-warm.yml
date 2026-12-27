@@ -1,0 +1,87 @@
+name: Warm shared OpenWrt build cache (dl + toolchain)
+
+# Stage-by-stage cache warm-up. Only builds the parts that almost never change
+# with our board/package edits (downloaded tarballs + cross toolchain), and
+# saves each layer to GitHub cache immediately after its stage succeeds. If a
+# later stage is cancelled or fails, earlier cache layers are still retained.
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: e2631-warm-${{ github.ref }}
+  cancel-in-progress: false
+jobs:
+  warm:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 150
+    env:
+      E2631_TREE: ${{ github.workspace }}/../openwrt
+      E2631_OUT: ${{ github.workspace }}/../out
+      E2631_VERSION: OpenWrt v1.4
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install build dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y ccache build-essential clang flex bison g++ gawk gcc-multilib gettext git libncurses-dev libssl-dev python3 python3-setuptools rsync swig unzip zlib1g-dev file wget curl busybox libelf-dev xsltproc
+      - name: Bootstrap pinned OpenWrt base
+        run: make bootstrap
+
+      # ---- Stage 1: source tarballs (pure network, no code we edit) ----------
+      - name: Restore dl cache
+        id: dl
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ github.workspace }}/../openwrt/dl
+          key: e1630-dl-${{ runner.os }}-${{ github.sha }}
+          restore-keys: e1630-dl-${{ runner.os }}-
+      - name: Stage 1 - download tarballs
+        if: steps.dl.outputs.cache-hit != 'true'
+        run: |
+          mkdir -p "$E2631_OUT"
+          ( cd "$E2631_TREE" && make -j"$(nproc)" download V=s ) 2>&1 | tee "$E2631_OUT/01-download.log"
+      - name: Save dl cache
+        if: steps.dl.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ${{ github.workspace }}/../openwrt/dl
+          key: e1630-dl-${{ runner.os }}-${{ github.run_id }}
+
+      # ---- Stage 2: host tools + cross toolchain (independent of our edits) --
+      - name: Restore toolchain cache
+        id: tc
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            ${{ github.workspace }}/../openwrt/.ccache
+            ${{ github.workspace }}/../openwrt/build_dir/host
+            ${{ github.workspace }}/../openwrt/build_dir/toolchain-*
+            ${{ github.workspace }}/../openwrt/staging_dir/host
+            ${{ github.workspace }}/../openwrt/staging_dir/toolchain-*
+          key: e1630-toolchain-${{ runner.os }}-${{ github.sha }}
+          restore-keys: e1630-toolchain-${{ runner.os }}-
+      - name: Stage 2 - build cross toolchain and host tools
+        if: steps.tc.outputs.cache-hit != 'true'
+        run: |
+          ( cd "$E2631_TREE" && make -j"$(nproc)" toolchain/install V=s ) 2>&1 | tee "$E2631_OUT/02-toolchain.log"
+      - name: Save toolchain + ccache
+        if: steps.tc.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ${{ github.workspace }}/../openwrt/.ccache
+            ${{ github.workspace }}/../openwrt/build_dir/host
+            ${{ github.workspace }}/../openwrt/build_dir/toolchain-*
+            ${{ github.workspace }}/../openwrt/staging_dir/host
+            ${{ github.workspace }}/../openwrt/staging_dir/toolchain-*
+          key: e1630-toolchain-${{ runner.os }}-${{ github.run_id }}
+
+      - name: Upload stage logs
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: warm-cache-logs-${{ github.run_id }}
+          path: ${{ github.workspace }}/../out/*.log
+          if-no-files-found: ignore
+          retention-days: 7
