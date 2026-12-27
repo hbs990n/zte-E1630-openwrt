@@ -6,7 +6,7 @@
 # Use the per-unit tag MAC for the two default APs and keep explicit overrides.
 e2631_wifi_seed_bssids() {
 	local base radio section offset bssid changed=0
-	[ "$(board_name)" = zte,zxhn-e2631 ] || return 0
+	[ "$(board_name)" = zte,zxhn-e2631 ] || [ "$(board_name)" = zte,zxhn-e1630 ] || return 0
 	base=$(mtd_get_mac_binary tag 0x1e) || return 1
 	case "$base" in
 		00:00:00:00:00:00) return 1 ;;
