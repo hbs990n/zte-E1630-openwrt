@@ -65,8 +65,8 @@ fi
 
 say "make world  (log: $LOG)"
 set +e
-( cd "$E2631_TREE" && make -k -j"$(nproc)" world V=s $MAKEVAR ) >"$LOG" 2>&1
-rc=$?
+( cd "$E2631_TREE" && make -k -j"$(nproc)" world V=s $MAKEVAR ) 2>&1 | tee "$LOG"
+rc=${PIPESTATUS[0]}
 set -e
 if [ "$rc" != 0 ]; then
 	say "FAILED rc=$rc - the last errors in $LOG:"
