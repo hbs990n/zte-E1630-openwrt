@@ -1,0 +1,32 @@
+#!/bin/sh /etc/rc.common
+# E1630 开机回退脚本：
+# 开机先打开 2.4G 备用热点（Xiaomi-aK9o）作为调试通道，5G 射频专心连上游；
+# 等 5G STA(wwan) 拿到 IP 且 5G AP 开始广播后，自动关闭 2.4G 并退出。
+# 如果上游一直连不上，2.4G 保持开启；需要重新尝试时手动重启路由器。
+START=99
+STOP=10
+
+start() {
+	(
+		sleep 2
+		uci set wireless.radio0.disabled='0'
+		uci set wireless.default_radio0.disabled='0'
+		uci set wireless.wwan.disabled='0'
+		uci commit wireless
+		wifi reload
+		logger -t e1630-fallback "2.4G debug AP enabled, waiting for 5G relay"
+
+		while :; do
+			sleep 2
+			ifstatus wwan 2>/dev/null | grep -q '"up": true' || continue
+			iw dev phy1-ap0 info 2>/dev/null | grep -q 'ssid' || continue
+			sleep 5
+			uci set wireless.radio0.disabled='1'
+			uci set wireless.default_radio0.disabled='1'
+			uci commit wireless
+			wifi down radio0
+			logger -t e1630-fallback "5G relay up and 5G AP broadcasting, 2.4G debug AP disabled"
+			break
+		done
+	) &
+}
