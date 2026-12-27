@@ -27,21 +27,45 @@ jobs:
         run: make check
       - name: Bootstrap pinned OpenWrt base
         run: make bootstrap
-      - name: Restore OpenWrt build cache
-        uses: actions/cache@v4
+      # Layered cache shared with cache-warm.yml: dl / toolchain are warmed by
+      # that workflow; target is the incremental layer that changes with our edits.
+      - name: Restore dl cache
+        uses: actions/cache/restore@v4
+        with:
+          path: ${{ github.workspace }}/../openwrt/dl
+          key: e1630-dl-${{ runner.os }}-${{ github.run_id }}
+          restore-keys: e1630-dl-${{ runner.os }}-
+      - name: Restore toolchain cache
+        uses: actions/cache/restore@v4
         with:
           path: |
-            ${{ github.workspace }}/../openwrt/dl
             ${{ github.workspace }}/../openwrt/.ccache
-            ${{ github.workspace }}/../openwrt/build_dir
-            ${{ github.workspace }}/../openwrt/staging_dir
-          key: openwrt-build-${{ runner.os }}-${{ github.sha }}
-          restore-keys: |
-            openwrt-build-${{ runner.os }}-
+            ${{ github.workspace }}/../openwrt/build_dir/host
+            ${{ github.workspace }}/../openwrt/build_dir/toolchain-*
+            ${{ github.workspace }}/../openwrt/staging_dir/host
+            ${{ github.workspace }}/../openwrt/staging_dir/toolchain-*
+          key: e1630-toolchain-${{ runner.os }}-${{ github.run_id }}
+          restore-keys: e1630-toolchain-${{ runner.os }}-
+      - name: Restore target incremental cache
+        uses: actions/cache/restore@v4
+        with:
+          path: |
+            ${{ github.workspace }}/../openwrt/build_dir/target-*
+            ${{ github.workspace }}/../openwrt/staging_dir/target-*
+          key: e1630-target-${{ runner.os }}-${{ github.run_id }}
+          restore-keys: e1630-target-${{ runner.os }}-
       - name: Check board references against the base tree
         run: make check
       - name: Build, package and verify firmware
         run: make build
+      - name: Save target incremental cache
+        if: success()
+        uses: actions/cache/save@v4
+        with:
+          path: |
+            ${{ github.workspace }}/../openwrt/build_dir/target-*
+            ${{ github.workspace }}/../openwrt/staging_dir/target-*
+          key: e1630-target-${{ runner.os }}-${{ github.run_id }}
       - name: Prepare experimental release
         id: release
         run: |
