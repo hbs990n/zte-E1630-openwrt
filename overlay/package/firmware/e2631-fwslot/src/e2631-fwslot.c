@@ -98,13 +98,23 @@
 #define H_NEW		0x1f8
 #define H_CRC2		0x1fc	/* CRC32 over [0x00:0x1fc] - covers the serial */
 
-#define PRODUCT		"ZXHN E2631 V1.0.0"
+/* This port runs on the ZXHN E1630; its vendor header (and the seed template
+ * in seed/vendor-verhdr-8b8.bin) carries "ZXHN E1630 V1.0.0". Accept the
+ * original E2631 string as well so packages packed from an E2631 header still
+ * pass. */
+#define PRODUCT		"ZXHN E1630 V1.0.0"
+#define PRODUCT_ALT	"ZXHN E2631 V1.0.0"
 
 /* The two firmware slots, by absolute offset in the whole flash. */
 static const uint32_t slot_start[2] = { 0x00700000, 0x02300000 };
 static const uint32_t slot_span = 0x01C00000;
-static const uint32_t openwrt_header_offset = 0x01500000;
-static const uint32_t openwrt_rootfs_offset = 0x00400000;
+/* E1630 slot geometry (see zx279128s-zte-zxhn-e2631.dts zte,fs-delta /
+ * zte,hdr-delta): rootfs at slot+0x3a0000 (ceil(kSize/erasesize) of the
+ * 0x39ffe0 kernel), version header at slot+0x1a40000 (package body length).
+ * The E2631 defaults 0x400000/0x1500000 made "check" reject every package
+ * built for this port, including the one actually running from slot1. */
+static const uint32_t openwrt_header_offset = 0x01a40000;
+static const uint32_t openwrt_rootfs_offset = 0x003a0000;
 
 /* Partition labels this tool expects in the board device tree. Looking up by
  * name rather than by /sys/.../offset keeps working on kernels that do not
@@ -709,7 +719,8 @@ static void package_load(struct package *p, const char *path)
 	if (crc32(p->hdr, H_CRC) != rd32(p->hdr, H_CRC) ||
 	    crc32(p->hdr, H_CRC2) != rd32(p->hdr, H_CRC2))
 		errno = EINVAL, die("header CRC mismatch");
-	if (strncmp((const char *)p->hdr + H_PRODUCT, PRODUCT, sizeof(PRODUCT) - 1))
+	if (strncmp((const char *)p->hdr + H_PRODUCT, PRODUCT, sizeof(PRODUCT) - 1) &&
+	    strncmp((const char *)p->hdr + H_PRODUCT, PRODUCT_ALT, sizeof(PRODUCT_ALT) - 1))
 		errno = EINVAL, die("package is not for this product");
 	if (rd32(p->hdr, H_BOOT_INCLUDED))
 		errno = EINVAL, die("package wants to update the bootloader");
