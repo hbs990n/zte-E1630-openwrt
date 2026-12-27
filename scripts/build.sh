@@ -65,7 +65,7 @@ fi
 
 say "make world  (log: $LOG)"
 set +e
-( cd "$E2631_TREE" && make -j"$(nproc)" world V=s $MAKEVAR ) >"$LOG" 2>&1
+( cd "$E2631_TREE" && make -k -j"$(nproc)" world V=s $MAKEVAR ) >"$LOG" 2>&1
 rc=$?
 set -e
 if [ "$rc" != 0 ]; then
