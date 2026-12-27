@@ -19,7 +19,6 @@ jobs:
         run: |
           tree="$(realpath -m "${{ github.workspace }}/../openwrt")"
           out="$(realpath -m "${{ github.workspace }}/../out")"
-          mkdir -p "$tree/dl" "$tree/.ccache" "$out"
           echo "tree=$tree" >> "$GITHUB_OUTPUT"
           echo "out=$out" >> "$GITHUB_OUTPUT"
           echo "E2631_TREE=$tree" >> "$GITHUB_ENV"
@@ -35,6 +34,8 @@ jobs:
         run: make check
       - name: Bootstrap pinned OpenWrt base
         run: make bootstrap
+      - name: Prepare cache directories
+        run: mkdir -p "$E2631_TREE/.ccache" "$E2631_OUT"
       # Layered cache shared with cache-warm.yml: dl / toolchain are warmed by
       # that workflow; target is the incremental layer that changes with our edits.
       - name: Restore dl cache
