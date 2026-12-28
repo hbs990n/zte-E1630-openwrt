@@ -409,9 +409,9 @@
 
 			/* slot geometry the parser re-derives the boot slot
 			 * from; bases are the two whole-system windows, the
-			 * deltas are inside-slot: rootfs at +0x400000 (forced
+			 * deltas are inside-slot: rootfs at +0x3a0000 (forced
 			 * by cspboot's ceil(kSize/erasesize) lookup), the
-			 * version header at +0x1500000.
+			 * version header at +0x1a40000.
 			 */
 			zte,slot0 = <0x00700000 0x01c00000>;
 			zte,slot1 = <0x02300000 0x01c00000>;
