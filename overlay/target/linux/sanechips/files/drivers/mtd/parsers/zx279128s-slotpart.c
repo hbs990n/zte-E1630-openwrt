@@ -143,8 +143,8 @@ static int zx_slotpart_parse(struct mtd_info *master,
 		 * zte,slot0/zte,slot1 = <base size> and zte,fs-delta /
 		 * zte,hdr-delta; defaults are this board's geometry.
 		 */
-		in->fs_delta = 0x400000;
-		in->hdr_delta = 0x1500000;
+		in->fs_delta = 0x3a0000;
+		in->hdr_delta = 0x1a40000;
 		if (!of_property_read_u32_array(np, "zte,slot0", v, 2))
 			in->base[0] = v[0];
 		if (!of_property_read_u32_array(np, "zte,slot1", v, 2))
