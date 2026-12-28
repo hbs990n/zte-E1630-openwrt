@@ -4,7 +4,7 @@
 //
 //   node build/host/release.mjs --dir <out/build-dir> --template <official.bin>
 //   node build/host/release.mjs --run <runId>            # only if you did use Actions
-//   [--out <file>] [--rootfs-at 0x400000] [--header-at 0x1800000]
+//   [--out <file>] [--rootfs-at 0x3a0000] [--header-at 0x1a40000]
 //
 // Paths that are not part of the repo (out/, the template, the base tree clone)
 // resolve against $E2631_WORK - see scripts/env.sh and .env.example - so this can
@@ -164,7 +164,7 @@ if (HAT + 0x20000 > 0x1c00000)
 // ceil(declared kernel size / 128k), the rule cspboot actually uses to find the
 // rootfs (it was seen ignoring the header's own rootfs offset on the serial
 // console). We therefore declare the padded 4 MiB region as the kernel extent,
-// which pins the rootfs at slot + 0x400000 where the board DTS says it lives.
+// which pins the rootfs at slot + 0x3a0000 where the board DTS says it lives.
 // 0x380000 is still the largest kernel extent the bootloader has ever been seen
 // to *really* carry, so keep the actual kernel below that; the padding in
 // between only makes cspboot read more zeroes into its staging buffer.
