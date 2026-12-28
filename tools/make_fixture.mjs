@@ -66,12 +66,15 @@ fs.writeFileSync(f('rootfs.bin'), rootfs);
 // The rootfs region needs one erase block *behind* the squashfs as well: that is
 // where the kernel puts its rootfs_data split, and the packer refuses a layout
 // that leaves no room for it (see mkfactory's rSize rule).
+// E1630 geometry (zx279128s-zte-zxhn-e2631.dts): rootfs at slot+0x3a0000,
+// version header at slot+0x1a40000. The old E2631 defaults (0x400000/0x1500000)
+// are now the "wrong geometry" negative fixture.
 execFileSync(process.execPath, [fileURLToPath(new URL('./mkfactory.mjs', import.meta.url)), 'pack',
   '--template', f('template.bin'), '--kernel', f('kernel.bin'), '--rootfs', f('rootfs.bin'),
-  '--rootfs-at', '0x400000', '--header-at', '0x1500000', '--out', f('fixture.bin')], { stdio: 'inherit' });
+  '--rootfs-at', '0x3a0000', '--header-at', '0x1a40000', '--out', f('fixture.bin')], { stdio: 'inherit' });
 execFileSync(process.execPath, [fileURLToPath(new URL('./mkfactory.mjs', import.meta.url)), 'pack',
   '--template', f('template.bin'), '--kernel', f('kernel.bin'), '--rootfs', f('rootfs.bin'),
-  '--rootfs-at', '0x400000', '--header-at', '0x1400000', '--out', f('fixture-old-header.bin')]);
+  '--rootfs-at', '0x400000', '--header-at', '0x1500000', '--out', f('fixture-old-header.bin')]);
 
 // --- one flipped byte inside the kernel extent ------------------------------
 const broken = fs.readFileSync(f('fixture.bin'));
