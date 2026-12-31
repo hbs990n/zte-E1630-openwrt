@@ -25,3 +25,10 @@ package/luci/luci-app-zte-mesh/root/usr/share/luci/menu.d/luci-app-zte-mesh.json
 package/luci/luci-app-zte-mesh/po/zh_Hans/zte-mesh.po
 package/luci/luci-app-zte-mesh/htdocs/luci-static/resources/view/network/zte-mesh.js
 package/luci/luci-app-zte-mesh/Makefile
+# E1630 public release: drop the old 5G relay fallback boot script (it forced
+# wireless.wwan enabled and suppressed AP broadcast when the upstream was down).
+target/linux/sanechips/base-files/etc/init.d/e1630-relay-fallback
+target/linux/sanechips/base-files/etc/uci-defaults/99-e1630-relay-fallback
+# E1630 public release: do not open SSH/LuCI on the WAN zone by default
+# (was a bench-only rule; first boot ships an open setup AP and no root password).
+target/linux/sanechips/base-files/etc/uci-defaults/63_e2631_wan_access
