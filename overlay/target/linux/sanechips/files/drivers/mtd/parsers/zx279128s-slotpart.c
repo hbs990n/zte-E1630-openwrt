@@ -120,6 +120,43 @@ err:
 	return -ENOMEM;
 }
 
+/* Slot 0..slot 1 span; a header scan must stay inside one slot. */
+#define ZX_SP_SLOT_SPAN		0x1c00000
+
+/*
+ * Locate one slot's version header.  It normally sits at base + zte,hdr-delta
+ * (0x1a40000) but the vendor flasher walks a slot sequentially and skips bad
+ * erase blocks, so a bad block at or before the header moves the header one
+ * block further (seen on hardware 2026-12-31: 0x2140000 went bad, the
+ * OpenWrt header landed at 0x2160000, cspboot still found it because it
+ * scans, while the old parser read only 0x2140000, kept the slot-1 layout and
+ * the kernel panicked mounting the wrong rootfs).  Scan forward block by
+ * block to the end of the slot, like e2631-fwslot's slot_scan() does, and
+ * take the first header that passes the same magic + CRC1 check.
+ */
+static bool zx_slotpart_read_hdr(struct mtd_info *master,
+				 struct zx_slotpart_in *in, int slot)
+{
+	uint32_t expect = in->base[slot] + in->hdr_delta;
+	uint32_t limit = in->base[slot] + ZX_SP_SLOT_SPAN;
+	uint32_t bs = master->erasesize ? master->erasesize : 0x20000;
+	uint32_t pos;
+	size_t retlen;
+	int ret;
+
+	for (pos = expect; pos + ZX_SP_HDR_SIZE <= limit; pos += bs) {
+		ret = mtd_read(master, pos, ZX_SP_HDR_SIZE, &retlen, in->hdr[slot]);
+		if (ret == 0 && retlen == ZX_SP_HDR_SIZE &&
+		    zx_sp_header_valid(in->hdr[slot])) {
+			if (pos != expect)
+				pr_info("slot %d header shifted by %u block(s): found at %08x, expected %08x\n",
+					slot, (pos - expect) / bs, pos, expect);
+			return true;
+		}
+	}
+	return false;
+}
+
 static int zx_slotpart_parse(struct mtd_info *master,
 			     const struct mtd_partition **pparts,
 			     struct mtd_part_parser_data *data)
@@ -179,18 +216,16 @@ static int zx_slotpart_parse(struct mtd_info *master,
 		return nr;
 	}
 
-	/* Read both slot headers through the normal mtd path. */
+	/* Read both slot headers through the normal mtd path, scanning past
+	 * bad blocks when the declared offset does not hold a valid header.
+	 */
 	for (i = 0; i < 2; i++) {
-		size_t retlen;
-
 		if (!in->base[i])
 			continue;
-		ret = mtd_read(master, in->base[i] + in->hdr_delta, ZX_SP_HDR_SIZE, &retlen,
-			       in->hdr[i]);
-		in->have_hdr[i] = ret == 0 && retlen == ZX_SP_HDR_SIZE;
+		in->have_hdr[i] = zx_slotpart_read_hdr(master, in, i);
 		if (!in->have_hdr[i])
-			pr_info("slot %d header at %08x unreadable (%d)\n",
-				i, in->base[i], ret);
+			pr_info("slot %d has no valid version header in its window\n",
+				i);
 	}
 	zx_slotpart_decide(in, &dec);
 	pr_info("%s\n", dec.note);
